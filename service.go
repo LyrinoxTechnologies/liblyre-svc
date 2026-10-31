@@ -35,7 +35,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LyrinoxTechnologies/ridged-proto/rdgproto"
+	"github.com/Lyrinox-Technologies/ridged-proto/rdgproto"
 	"github.com/gorilla/websocket"
 	"golang.org/x/crypto/bcrypt"
 )

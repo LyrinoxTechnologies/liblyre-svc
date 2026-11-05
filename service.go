@@ -67,23 +67,26 @@ type Config struct {
 	// Secret is the shared secret for authenticating with Lyre-Server
 	Secret string
 
-	// PublisherUserID is the Lyre user that owns this publish attempt.
+	// PublisherUserID is only required when publishing provider capabilities.
+	// Ordinary Lyre services do not need publisher credentials.
 	PublisherUserID string
 
 	// PublisherPrivateKey is an RSA private key used only as an ephemeral proof
-	// that PublisherUserID owns an uploaded publisher public key.
+	// for provider publication. It is never needed to connect a normal service.
 	PublisherPrivateKey string
 
-	// PublisherPrivateKeyFile is a protected file containing the RSA private key.
+	// PublisherPrivateKeyFile is a protected file containing the provider
+	// publication RSA private key.
 	PublisherPrivateKeyFile string
 
 	// ServerURL is the WebSocket URL of the Lyre-Server (e.g., "ws://localhost:36623/ws")
 	ServerURL string
 
-	// Endpoints lists the endpoints/actions this service provides
+	// Endpoints lists private app endpoints reachable through this service.
 	Endpoints []string
 
-	// Capabilities are public contracts mapped to this service's private handlers.
+	// Capabilities publishes provider capabilities backed by this service. This
+	// is separate from ordinary service connection and currently first-party only.
 	Capabilities []Capability
 
 	// HeartbeatInterval is how often to send heartbeats (default: 30s)
@@ -376,14 +379,16 @@ func (s *Service) Connect() error {
 // authenticate sends the service auth request and waits for response.
 func (s *Service) authenticate() error {
 	publisherPrivateKey := s.config.PublisherPrivateKey
-	if publisherPrivateKey == "" && s.config.PublisherPrivateKeyFile != "" {
+	if len(s.config.Capabilities) > 0 && publisherPrivateKey == "" && s.config.PublisherPrivateKeyFile != "" {
 		data, err := os.ReadFile(s.config.PublisherPrivateKeyFile)
 		if err != nil {
 			return fmt.Errorf("read publisher private key: %w", err)
 		}
 		publisherPrivateKey = string(data)
 	}
-	s.logger.Printf("[%s] Publisher credentials loaded: user_id_len=%d private_key_len=%d", s.config.ServiceID, len(s.config.PublisherUserID), len(publisherPrivateKey))
+	if len(s.config.Capabilities) > 0 {
+		s.logger.Printf("[%s] Provider publication requested: publisher_user_id_len=%d private_key_len=%d capabilities=%d", s.config.ServiceID, len(s.config.PublisherUserID), len(publisherPrivateKey), len(s.config.Capabilities))
+	}
 	// Build auth payload
 	authPayload := &serviceAuthPayload{
 		ServiceID:           s.config.ServiceID,
